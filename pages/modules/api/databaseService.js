@@ -194,6 +194,24 @@ class WatermelonDatabaseClient {
         } catch (error) {
             const responseTime = Date.now() - startTime;
             
+            // 安全地获取错误消息
+            let errorMessage = '未知错误';
+            try {
+                if (typeof error === 'string') {
+                    errorMessage = error;
+                } else if (error && typeof error.message === 'string') {
+                    errorMessage = error.message;
+                } else if (error && typeof error.error === 'string') {
+                    errorMessage = error.error;
+                } else if (error && error.message && typeof error.message === 'object') {
+                    errorMessage = JSON.stringify(error.message);
+                } else if (error && typeof error === 'object') {
+                    errorMessage = JSON.stringify(error);
+                }
+            } catch (e) {
+                errorMessage = '无法解析的错误对象';
+            }
+            
             if (!error.requestId) {
                 // 如果是网络错误等，添加错误分类
                 const errorInfo = this.classifyDatabaseError(error);
@@ -206,9 +224,11 @@ class WatermelonDatabaseClient {
             }
             
             console.warn(`⚠️ [databaseService] [${requestId}] 请求失败 (静默处理):`, {
-                error: error.message,
+                message: errorMessage,
                 type: error.type,
-                category: error.category
+                category: error.category,
+                suggestion: error.suggestion,
+                retryable: error.retryable
             });
             
             // 不再抛出错误，而是返回 null 让调用方处理
