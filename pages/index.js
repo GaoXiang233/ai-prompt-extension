@@ -638,54 +638,112 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }
   
-  // 加载保存的提示词（如果有）
-  StorageUtils.getPromptData(['savedPrompt', 'processedHtml', 'isExpanded', 'originalInput'], function(result) {
-    // 检查并清理任何残留的加载状态
-    function isLoadingState(content) {
-      if (!content) return false;
-      return content.includes('loading-overlay') || 
-             content.includes('loading-spinner') || 
-             content.includes('loading-container') ||
-             content.includes('扩写中...') ||
-             content.includes('翻译中...') ||
-             content.includes('重写中...');
+  // 检查是否有待填充的提示词（从保存的提示词页面传递过来）
+  function checkAndFillPendingPrompt(callback) {
+    try {
+      // 首先检查chrome.storage.local
+      if (chrome && chrome.storage && chrome.storage.local) {
+        chrome.storage.local.get(['pendingPrompt', 'pendingPromptMediaType', 'pendingPromptTags'], function(result) {
+          if (result.pendingPrompt && result.pendingPrompt.trim()) {
+            // 填充提示词内容
+            promptDiv.textContent = result.pendingPrompt;
+            
+            // 根据媒体类型设置模式切换
+            const modeToggle = document.getElementById('modeToggle');
+            if (modeToggle && result.pendingPromptMediaType) {
+              // video模式下checked为false，image模式下checked为true
+              modeToggle.checked = result.pendingPromptMediaType !== 'video';
+            }
+            
+            // 清除待填充的提示词
+            chrome.storage.local.remove(['pendingPrompt', 'pendingPromptMediaType', 'pendingPromptTags']);
+            
+            // 显示提示
+            ToastUtils.showSuccess('提示词已填充！');
+          }
+          callback();
+        });
+      } else {
+        // 如果chrome.storage不可用，检查localStorage
+        const pendingPrompt = localStorage.getItem('pendingPrompt');
+        if (pendingPrompt && pendingPrompt.trim()) {
+          // 填充提示词内容
+          promptDiv.textContent = pendingPrompt;
+          
+          // 根据媒体类型设置模式切换
+          const modeToggle = document.getElementById('modeToggle');
+          const mediaType = localStorage.getItem('pendingPromptMediaType');
+          if (modeToggle && mediaType) {
+            modeToggle.checked = mediaType !== 'video';
+          }
+          
+          // 清除待填充的提示词
+          localStorage.removeItem('pendingPrompt');
+          localStorage.removeItem('pendingPromptMediaType');
+          localStorage.removeItem('pendingPromptTags');
+          
+          // 显示提示
+          ToastUtils.showSuccess('提示词已填充！');
+        }
+        callback();
+      }
+    } catch (err) {
+      console.error('Check pending prompt error:', err);
+      callback();
     }
-    
-    // 简化的内容恢复逻辑：优先使用processedHtml，其次使用savedPrompt
-    // 检查加载状态，如果发现则跳过恢复
-    
-    if (result.processedHtml && result.processedHtml.trim() && !isLoadingState(result.processedHtml)) {
-      // 如果有处理过的HTML内容且不是加载状态，直接使用
-      promptDiv.innerHTML = result.processedHtml;
-    } else if (result.savedPrompt && result.savedPrompt.trim() && !isLoadingState(result.savedPrompt)) {
-      // 否则使用纯文本内容，但也要检查是否为加载状态
-      promptDiv.textContent = result.savedPrompt;
-    } else if (isLoadingState(result.processedHtml) || isLoadingState(result.savedPrompt)) {
-      // 如果检测到加载状态，清理存储并重置内容
-      console.log('检测到残留的加载状态，正在清理...');
-      StorageUtils.savePromptData('', '', false, '');
-      promptDiv.innerHTML = '';
-    }
-    
-    // 恢复扩写状态
-    window.isExpanded = result.isExpanded || false;
-    window.originalInput = result.originalInput || '';
-    
-    // 确保按钮状态正确初始化
-    if (expandBtn) {
-      expandBtn.disabled = false;
-      expandBtn.textContent = window.isExpanded ? '重写' : '扩写';
-    }
-    
-    // 清理可能的样式残留
-    if (promptDiv) {
-      promptDiv.style.position = '';
-    }
-    
-    // 清理LoadingManager状态
-    if (loadingManager && loadingManager.activeOperations) {
-      loadingManager.activeOperations.clear();
-    }
+  }
+  
+  // 先检查待填充的提示词，然后加载保存的提示词
+  checkAndFillPendingPrompt(function() {
+    // 加载保存的提示词（如果有）
+    StorageUtils.getPromptData(['savedPrompt', 'processedHtml', 'isExpanded', 'originalInput'], function(result) {
+      // 检查并清理任何残留的加载状态
+      function isLoadingState(content) {
+        if (!content) return false;
+        return content.includes('loading-overlay') || 
+               content.includes('loading-spinner') || 
+               content.includes('loading-container') ||
+               content.includes('扩写中...') ||
+               content.includes('翻译中...') ||
+               content.includes('重写中...');
+      }
+      
+      // 简化的内容恢复逻辑：优先使用processedHtml，其次使用savedPrompt
+      // 检查加载状态，如果发现则跳过恢复
+      
+      if (result.processedHtml && result.processedHtml.trim() && !isLoadingState(result.processedHtml)) {
+        // 如果有处理过的HTML内容且不是加载状态，直接使用
+        promptDiv.innerHTML = result.processedHtml;
+      } else if (result.savedPrompt && result.savedPrompt.trim() && !isLoadingState(result.savedPrompt)) {
+        // 否则使用纯文本内容，但也要检查是否为加载状态
+        promptDiv.textContent = result.savedPrompt;
+      } else if (isLoadingState(result.processedHtml) || isLoadingState(result.savedPrompt)) {
+        // 如果检测到加载状态，清理存储并重置内容
+        console.log('检测到残留的加载状态，正在清理...');
+        StorageUtils.savePromptData('', '', false, '');
+        promptDiv.innerHTML = '';
+      }
+      
+      // 恢复扩写状态
+      window.isExpanded = result.isExpanded || false;
+      window.originalInput = result.originalInput || '';
+      
+      // 确保按钮状态正确初始化
+      if (expandBtn) {
+        expandBtn.disabled = false;
+        expandBtn.textContent = window.isExpanded ? '重写' : '扩写';
+      }
+      
+      // 清理可能的样式残留
+      if (promptDiv) {
+        promptDiv.style.position = '';
+      }
+      
+      // 清理LoadingManager状态
+      if (loadingManager && loadingManager.activeOperations) {
+        loadingManager.activeOperations.clear();
+      }
+    });
   });
   
   // 自动保存提示词（使用防抖优化）

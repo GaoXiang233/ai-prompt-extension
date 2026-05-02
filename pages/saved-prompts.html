@@ -22,8 +22,50 @@
     </div>
     
     <div class="main-content">
+      <!-- 搜索和筛选区域 -->
+      <div class="search-filter-section">
+        <div class="search-input-container">
+          <input type="text" id="searchInput" placeholder="搜索提示词内容或标签..." class="search-input">
+          <img id="clearSearchBtn" src="../images/cross-circle.png" alt="清空搜索" class="clear-search-icon" title="清空搜索">
+        </div>
+        
+        <div class="filter-controls">
+          <select id="categoryFilter" class="category-filter">
+            <option value="all">全部分类</option>
+            <option value="image">图片提示词</option>
+            <option value="video">视频提示词</option>
+          </select>
+          
+          <select id="sortBy" class="sort-select">
+            <option value="newest">最新保存</option>
+            <option value="oldest">最早保存</option>
+          </select>
+          
+          <button id="batchDeleteBtn" class="batch-delete-btn" disabled>
+            <span class="batch-delete-text">批量删除</span>
+            <span class="selected-count" id="selectedCount" style="display: none;">(0)</span>
+          </button>
+          
+          <button id="cancelBatchDeleteBtn" class="cancel-batch-btn" style="display: none;">
+            取消
+          </button>
+          
+          <button id="confirmDeleteBtn" class="confirm-delete-btn" style="display: none;">
+            删除选中
+          </button>
+        </div>
+      </div>
+      
       <!-- 提示词列表 -->
       <div class="prompts-list-container">
+        <div id="selectAllContainer" class="select-all-container" style="display: none;">
+          <label class="checkbox-container">
+            <input type="checkbox" id="selectAllCheckbox" class="checkbox-input">
+            <span class="checkmark"></span>
+            <span class="select-all-text">全选</span>
+          </label>
+        </div>
+        
         <div id="promptsList" class="prompts-list">
           <!-- 提示词项目将通过JavaScript动态生成 -->
         </div>
@@ -34,6 +76,13 @@
           <h3>还没有保存的提示词</h3>
           <p>在首页输入提示词后，点击小猪图标即可保存</p>
           <button id="goToHome" class="go-to-home-btn">去首页创建</button>
+        </div>
+        
+        <!-- 搜索无结果状态 -->
+        <div id="noResultsState" class="empty-state" style="display: none;">
+          <img src="../images/cross-circle.png" alt="无结果" class="empty-state-icon">
+          <h3>没有找到匹配的提示词</h3>
+          <p>请尝试使用其他关键词搜索</p>
         </div>
       </div>
     </div>

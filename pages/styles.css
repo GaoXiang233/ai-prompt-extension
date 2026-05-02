@@ -2505,6 +2505,11 @@ textarea#promptText:focus {
   transform: scale(1.1);
 }
 
+.fill-btn:hover {
+  background: rgba(33, 150, 243, 0.1);
+  transform: scale(1.1);
+}
+
 .delete-btn:hover {
   background: rgba(244, 67, 54, 0.1);
   transform: scale(1.1);
@@ -4850,6 +4855,467 @@ textarea#promptText:focus {
   
   .info-icon {
     align-self: flex-start;
+  }
+}
+
+/* ==================== 保存的提示词页面 - 新增功能样式 ==================== */
+
+/* 搜索和筛选区域容器 */
+.search-filter-section {
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-primary);
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 12px;
+  box-shadow: 0 2px 8px var(--shadow-primary);
+}
+
+/* 搜索输入容器 */
+.search-input-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+/* 搜索输入框 */
+.search-input {
+  width: 100%;
+  padding: 10px 40px 10px 16px;
+  border: 1px solid var(--border-primary);
+  border-radius: 8px;
+  background-color: var(--bg-quaternary);
+  color: var(--text-primary);
+  font-size: 14px;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px rgba(99, 179, 237, 0.1);
+  background-color: var(--bg-tertiary);
+}
+
+.search-input::placeholder {
+  color: var(--text-tertiary);
+  font-style: italic;
+}
+
+/* 清除搜索图标 */
+.clear-search-icon {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  opacity: 0.5;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  filter: var(--icon-filter);
+}
+
+.clear-search-icon:hover {
+  opacity: 1;
+  transform: translateY(-50%) scale(1.1);
+}
+
+/* 筛选控件容器 */
+.filter-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* 下拉选择框样式 */
+.category-filter,
+.sort-select {
+  padding: 8px 32px 8px 12px;
+  border: 1px solid var(--border-primary);
+  border-radius: 6px;
+  background-color: var(--bg-quaternary);
+  color: var(--text-primary);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6,9 12,15 18,9'%3e%3c/polyline%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 14px;
+  min-width: 100px;
+}
+
+.category-filter:hover,
+.sort-select:hover {
+  border-color: var(--accent-primary);
+  background-color: var(--bg-tertiary);
+}
+
+.category-filter:focus,
+.sort-select:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 2px rgba(99, 179, 237, 0.15);
+}
+
+.category-filter option,
+.sort-select option {
+  background-color: var(--bg-tertiary);
+  color: var(--text-primary);
+  padding: 8px;
+}
+
+/* 批量删除按钮 */
+.batch-delete-btn {
+  padding: 8px 16px;
+  border: 1px solid var(--border-primary);
+  border-radius: 6px;
+  background-color: var(--bg-quaternary);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.batch-delete-btn:hover:not(:disabled) {
+  border-color: var(--error-color);
+  color: var(--error-color);
+  background-color: rgba(220, 53, 69, 0.05);
+}
+
+.batch-delete-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.batch-delete-text {
+  display: inline;
+}
+
+.selected-count {
+  color: var(--accent-primary);
+  font-weight: 600;
+}
+
+/* 取消批量删除按钮 */
+.cancel-batch-btn {
+  padding: 8px 16px;
+  border: 1px solid var(--border-primary);
+  border-radius: 6px;
+  background-color: var(--bg-quaternary);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.cancel-batch-btn:hover {
+  border-color: var(--text-secondary);
+  color: var(--text-primary);
+  background-color: var(--bg-tertiary);
+}
+
+/* 确认删除按钮 */
+.confirm-delete-btn {
+  padding: 8px 16px;
+  border: 1px solid var(--error-color);
+  border-radius: 6px;
+  background-color: var(--error-color);
+  color: white;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.confirm-delete-btn:hover:not(:disabled) {
+  background-color: #c82333;
+  border-color: #bd2130;
+  box-shadow: 0 2px 8px rgba(220, 53, 69, 0.3);
+}
+
+.confirm-delete-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* 全选容器 */
+.select-all-container {
+  background: var(--bg-quaternary);
+  border: 1px solid var(--border-primary);
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+}
+
+.select-all-container .checkbox-container {
+  padding: 0;
+}
+
+.select-all-text {
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+/* 提示词项目选中状态 */
+.prompt-item.selected {
+  border-color: var(--accent-primary);
+  background-color: rgba(99, 179, 237, 0.05);
+  box-shadow: 0 0 0 2px rgba(99, 179, 237, 0.1);
+}
+
+.prompt-item.selected:hover {
+  border-color: var(--accent-primary);
+  background-color: rgba(99, 179, 237, 0.08);
+}
+
+/* 项目复选框 */
+.item-checkbox {
+  margin-right: 12px;
+  flex-shrink: 0;
+}
+
+/* 编辑对话框容器 */
+.edit-dialog-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1001;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.edit-dialog-container.show {
+  opacity: 1;
+}
+
+/* 编辑对话框 */
+.edit-dialog {
+  background-color: var(--bg-tertiary);
+  border-radius: 12px;
+  padding: 24px;
+  width: 90%;
+  max-width: 500px;
+  box-shadow: 0 8px 30px var(--shadow-secondary);
+  transform: scale(0.9);
+  transition: transform 0.3s ease;
+  border: 1px solid var(--border-color);
+}
+
+.edit-dialog-container.show .edit-dialog {
+  transform: scale(1);
+}
+
+/* 编辑对话框标题 */
+.edit-dialog-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 16px;
+  text-align: center;
+}
+
+/* 编辑文本框 */
+.edit-textarea {
+  width: 100%;
+  min-height: 200px;
+  padding: 12px 16px;
+  border: 1px solid var(--border-primary);
+  border-radius: 8px;
+  background-color: var(--bg-quaternary);
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 1.6;
+  font-family: inherit;
+  resize: vertical;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  box-sizing: border-box;
+}
+
+.edit-textarea:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px rgba(99, 179, 237, 0.1);
+  background-color: var(--bg-tertiary);
+}
+
+.edit-textarea::placeholder {
+  color: var(--text-tertiary);
+  font-style: italic;
+}
+
+/* 编辑按钮容器 */
+.edit-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+/* 编辑按钮 */
+.edit-button {
+  padding: 10px 28px;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  min-width: 80px;
+  text-align: center;
+}
+
+.edit-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+/* 保存按钮 */
+.edit-save {
+  background-color: var(--accent-primary);
+  color: white;
+}
+
+.edit-save:hover {
+  background-color: var(--accent-secondary);
+  box-shadow: 0 4px 12px rgba(99, 179, 237, 0.3);
+}
+
+/* 取消按钮 */
+.edit-cancel {
+  background-color: var(--bg-quaternary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-primary);
+}
+
+.edit-cancel:hover {
+  background-color: var(--bg-tertiary);
+  border-color: var(--accent-primary);
+}
+
+/* 深色主题下的新增样式适配 */
+[data-theme="dark"] .search-filter-section {
+  background: var(--bg-tertiary);
+  border-color: var(--border-secondary);
+}
+
+[data-theme="dark"] .search-input {
+  background-color: var(--bg-quaternary);
+  border-color: var(--border-secondary);
+}
+
+[data-theme="dark"] .search-input:focus {
+  background-color: var(--bg-tertiary);
+}
+
+[data-theme="dark"] .category-filter,
+[data-theme="dark"] .sort-select {
+  background-color: var(--bg-quaternary);
+  border-color: var(--border-secondary);
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6,9 12,15 18,9'%3e%3c/polyline%3e%3c/svg%3e");
+}
+
+[data-theme="dark"] .category-filter:hover,
+[data-theme="dark"] .sort-select:hover,
+[data-theme="dark"] .category-filter:focus,
+[data-theme="dark"] .sort-select:focus {
+  background-color: var(--bg-tertiary);
+}
+
+[data-theme="dark"] .category-filter option,
+[data-theme="dark"] .sort-select option {
+  background-color: var(--bg-tertiary);
+}
+
+[data-theme="dark"] .batch-delete-btn,
+[data-theme="dark"] .cancel-batch-btn {
+  background-color: var(--bg-quaternary);
+  border-color: var(--border-secondary);
+}
+
+[data-theme="dark"] .select-all-container {
+  background: var(--bg-quaternary);
+  border-color: var(--border-secondary);
+}
+
+[data-theme="dark"] .edit-dialog {
+  background-color: var(--bg-tertiary);
+  border-color: var(--border-secondary);
+}
+
+[data-theme="dark"] .edit-textarea {
+  background-color: var(--bg-quaternary);
+  border-color: var(--border-secondary);
+}
+
+[data-theme="dark"] .edit-textarea:focus {
+  background-color: var(--bg-tertiary);
+}
+
+[data-theme="dark"] .edit-cancel {
+  background-color: var(--bg-quaternary);
+  border-color: var(--border-secondary);
+}
+
+[data-theme="dark"] .edit-cancel:hover {
+  background-color: var(--bg-tertiary);
+}
+
+/* 响应式优化 */
+@media (max-width: 768px) {
+  .search-filter-section {
+    padding: 10px;
+  }
+
+  .filter-controls {
+    gap: 8px;
+  }
+
+  .category-filter,
+  .sort-select,
+  .batch-delete-btn,
+  .cancel-batch-btn,
+  .confirm-delete-btn {
+    padding: 7px 12px;
+    font-size: 12px;
+    min-width: auto;
+  }
+
+  .edit-dialog {
+    padding: 16px;
+    width: 95%;
+  }
+
+  .edit-textarea {
+    min-height: 150px;
+  }
+
+  .edit-buttons {
+    gap: 12px;
+  }
+
+  .edit-button {
+    padding: 8px 20px;
+    font-size: 13px;
   }
 }
 

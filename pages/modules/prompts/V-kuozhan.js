@@ -3,8 +3,125 @@ const CONFIG_CONSTANTS = {
   DEFAULT_COUNT: 4,
   MAX_COUNT: 20,
   MIN_COUNT: 1,
-  DATABASE_TITLE: '图生视频'
+  DATABASE_TITLE: '图生视频',
+  CACHE_KEY: 'promptConfigCache',
+  CACHE_DURATION: 5 * 60 * 1000
 };
+
+// 本地缓存管理器
+class ConfigCacheManager {
+  constructor() {
+    this.cacheKey = CONFIG_CONSTANTS.CACHE_KEY;
+    this.cacheDuration = CONFIG_CONSTANTS.CACHE_DURATION;
+  }
+
+  /**
+   * 从缓存获取配置
+   * @param {string} configName - 配置名称
+   * @returns {Object|null} 缓存的配置或null
+   */
+  get(configName) {
+    try {
+      const cacheData = localStorage.getItem(this.cacheKey);
+      if (!cacheData) return null;
+
+      const cache = JSON.parse(cacheData);
+      const configCache = cache[configName];
+
+      if (!configCache) return null;
+
+      // 检查是否过期
+      const now = Date.now();
+      if (now - configCache.timestamp > this.cacheDuration) {
+        // 缓存已过期，删除
+        this.remove(configName);
+        return null;
+      }
+
+      if (isDevelopment()) {
+        console.log(`📦 使用缓存配置: ${configName}`);
+      }
+
+      return configCache.data;
+    } catch (error) {
+      console.warn('读取缓存失败:', error);
+      return null;
+    }
+  }
+
+  /**
+   * 保存配置到缓存
+   * @param {string} configName - 配置名称
+   * @param {Object} data - 配置数据
+   */
+  set(configName, data) {
+    try {
+      let cache = {};
+      const existingCache = localStorage.getItem(this.cacheKey);
+      if (existingCache) {
+        cache = JSON.parse(existingCache);
+      }
+
+      cache[configName] = {
+        data: data,
+        timestamp: Date.now()
+      };
+
+      localStorage.setItem(this.cacheKey, JSON.stringify(cache));
+
+      if (isDevelopment()) {
+        console.log(`💾 配置已缓存: ${configName}`);
+      }
+    } catch (error) {
+      console.warn('保存缓存失败:', error);
+    }
+  }
+
+  /**
+   * 删除指定配置的缓存
+   * @param {string} configName - 配置名称
+   */
+  remove(configName) {
+    try {
+      const cacheData = localStorage.getItem(this.cacheKey);
+      if (cacheData) {
+        const cache = JSON.parse(cacheData);
+        delete cache[configName];
+        localStorage.setItem(this.cacheKey, JSON.stringify(cache));
+      }
+    } catch (error) {
+      console.warn('删除缓存失败:', error);
+    }
+  }
+
+  /**
+   * 清除所有缓存
+   */
+  clear() {
+    try {
+      localStorage.removeItem(this.cacheKey);
+      if (isDevelopment()) {
+        console.log('🗑️ 所有缓存已清除');
+      }
+    } catch (error) {
+      console.warn('清除缓存失败:', error);
+    }
+  }
+
+  /**
+   * 强制刷新缓存
+   * @param {string} configName - 配置名称
+   */
+  forceRefresh(configName) {
+    this.remove(configName);
+    if (isDevelopment()) {
+      console.log(`🔄 缓存已标记为需要刷新: ${configName}`);
+    }
+  }
+}
+
+// 创建缓存管理器实例
+const configCacheManager = new ConfigCacheManager();
 
 // 浏览器环境检测
 const isDevelopment = () => {
@@ -462,41 +579,60 @@ function shouldUseCloudTemplate() {
 /**
  * 最简单的数据库调用 - 直接获取"图生视频"记录
  */
-async function getPromptConfig(configName = '图生视频') {
+async function getPromptConfig(configName = '图生视频', forceRefresh = false) {
   console.log(`🔍 获取配置: ${configName}`);
   
-  try {
-    // 检查是否使用云端模板
-    const useCloudTemplate = shouldUseCloudTemplate();
-    
-    if (!useCloudTemplate) {
-      // 使用本地模板
-      console.log('🏠 使用本地视频模板');
-      return getLocalTemplateConfig();
+  // 检查是否使用云端模板
+  const useCloudTemplate = shouldUseCloudTemplate();
+  
+  if (!useCloudTemplate) {
+    // 使用本地模板
+    console.log('🏠 使用本地视频模板');
+    return getLocalTemplateConfig();
+  }
+  
+  // 如果不需要强制刷新，先检查缓存
+  if (!forceRefresh) {
+    const cachedConfig = configCacheManager.get(configName);
+    if (cachedConfig) {
+      console.log(`📦 从缓存获取配置: ${configName}`);
+      return cachedConfig;
     }
-    
-    // 使用云端模板（动态导入数据库客户端）
-    console.log('☁️ 使用云端视频模板');
-    
+  }
+  
+  // 使用云端模板（动态导入数据库客户端）
+  console.log('☁️ 使用云端视频模板');
+  
+  try {
     // 尝试获取数据库客户端
     const client = await dbManager.getClient();
     if (!client) {
       console.warn('数据库客户端不可用，使用本地配置');
-      return getLocalTemplateConfig();
+      const localConfig = getLocalTemplateConfig();
+      // 即使是本地配置也缓存起来
+      configCacheManager.set(configName, localConfig);
+      return localConfig;
     }
 
     const data = await client.getPromptDataByTitle(configName);
     console.log('✅ 获取到数据:', data);
     
     if (data) {
+      // 缓存从数据库获取的配置
+      configCacheManager.set(configName, data);
       return data; // 直接返回数据库记录，不检查特定字段格式
     }
     
     console.warn(`未找到 ${configName} 的配置，使用本地配置`);
-    return getLocalTemplateConfig();
+    const localConfig = getLocalTemplateConfig();
+    configCacheManager.set(configName, localConfig);
+    return localConfig;
   } catch (error) {
     console.warn(`获取配置失败，使用本地配置: ${error.message}`);
-    return getLocalTemplateConfig();
+    const localConfig = getLocalTemplateConfig();
+    // 即使出错也缓存本地配置，避免下次重复请求
+    configCacheManager.set(configName, localConfig);
+    return localConfig;
   }
 }
 
