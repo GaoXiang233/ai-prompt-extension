@@ -103,7 +103,8 @@ export const ExternalLinksUtils = {
       return;
     }
     
-    console.error('加载外部链接失败:', error);
+    // 使用 console.warn 而不是 console.error，减少错误噪音
+    console.warn('加载外部链接失败 (静默处理):', error.message);
     
     // 静默处理数据库连接失败，显示默认状态
     selectElement.innerHTML = '<option value="">暂无可用链接</option>';

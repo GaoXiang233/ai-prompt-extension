@@ -205,17 +205,14 @@ class WatermelonDatabaseClient {
                 error.responseTime = responseTime;
             }
             
-            console.error(`❌ [databaseService] [${requestId}] 请求失败:`, {
+            console.warn(`⚠️ [databaseService] [${requestId}] 请求失败 (静默处理):`, {
                 error: error.message,
                 type: error.type,
-                category: error.category,
-                suggestion: error.suggestion,
-                retryable: error.retryable,
-                responseTime: `${responseTime}ms`,
-                stack: error.stack
+                category: error.category
             });
             
-            throw error;
+            // 不再抛出错误，而是返回 null 让调用方处理
+            return null;
         }
     }
     
@@ -508,11 +505,17 @@ class WatermelonDatabaseClient {
      * @returns {Promise<Array>} 外部链接列表
      */
     async getExternalLinks(activeOnly = true) {
-        let query = 'external_links?select=*';
-        if (activeOnly) query += '&is_active=eq.true';
-        query += '&order=created_at.desc';
-        
-        return this.request(query);
+        try {
+            let query = 'external_links?select=*';
+            if (activeOnly) query += '&is_active=eq.true';
+            query += '&order=created_at.desc';
+            
+            const result = await this.request(query);
+            return result || [];
+        } catch (error) {
+            console.warn('[databaseService] 获取外部链接失败，返回空数组:', error.message);
+            return [];
+        }
     }
     
     /**
@@ -626,12 +629,7 @@ class WatermelonDatabaseClient {
                 return null;
             }
         } catch (error) {
-            console.error(`❌ [databaseService] 获取提示词配置失败 (title: ${title}):`, error);
-            console.error(`❌ [databaseService] 错误详情:`, {
-                message: error.message,
-                stack: error.stack,
-                name: error.name
-            });
+            console.warn(`⚠️ [databaseService] 获取提示词配置失败 (title: ${title}):`, error.message);
             return null;
         }
     }
